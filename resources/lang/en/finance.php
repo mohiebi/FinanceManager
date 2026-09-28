@@ -355,6 +355,8 @@ return [
         'net_savings' => 'Net Savings',
         'by_category' => 'by category',
         'break_down' => 'Break down:',
+        'show_all_categories' => 'Show all ({count})',
+        'show_fewer_categories' => 'Show fewer',
         'by_day' => 'by day',
         'by_month' => 'by month',
         'read_eyebrow' => 'The read',

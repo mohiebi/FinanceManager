@@ -355,6 +355,8 @@ return [
         'net_savings' => 'خالص پس‌انداز',
         'by_category' => 'به تفکیک دسته',
         'break_down' => 'جزئیات:',
+        'show_all_categories' => 'نمایش همه ({count})',
+        'show_fewer_categories' => 'نمایش کمتر',
         'by_day' => 'روزانه',
         'by_month' => 'ماهانه',
         'read_eyebrow' => 'خلاصه',

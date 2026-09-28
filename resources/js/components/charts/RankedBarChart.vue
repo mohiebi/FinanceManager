@@ -11,6 +11,9 @@ const props = withDefaults(
         seriesName: string;
         height?: number;
         percentageLabels?: boolean;
+        // Base for percentage labels when only some bars are shown; defaults
+        // to the sum of the visible values.
+        percentOf?: number;
         // The values themselves are already percentages (0-100); format
         // labels, axis, and tooltip accordingly instead of as counts.
         percentValues?: boolean;
@@ -48,7 +51,8 @@ const formatAmount = (amount: number): string => {
 };
 
 const buildOptions = () => {
-    const total = props.values.reduce((acc, value) => acc + value, 0);
+    const total =
+        props.percentOf ?? props.values.reduce((acc, value) => acc + value, 0);
 
     return {
         chart: {
@@ -161,7 +165,7 @@ onMounted(async () => {
 });
 
 watch(
-    () => [props.values, props.labels],
+    () => [props.values, props.labels, props.height, props.percentOf],
     () => chart?.updateOptions(buildOptions(), false, true),
     { deep: true },
 );

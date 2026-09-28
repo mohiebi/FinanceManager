@@ -355,6 +355,8 @@ return [
         'net_savings' => 'Nettoersparnis',
         'by_category' => 'nach Kategorie',
         'break_down' => 'Aufschlüsseln:',
+        'show_all_categories' => 'Alle anzeigen ({count})',
+        'show_fewer_categories' => 'Weniger anzeigen',
         'by_day' => 'nach Tag',
         'by_month' => 'nach Monat',
         'read_eyebrow' => 'Die Auswertung',

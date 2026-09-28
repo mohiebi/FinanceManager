@@ -321,33 +321,53 @@
                         t('finance.reports.by_category')
                     }}</span>
                 </div>
-                <RankedBarChart
-                    v-if="topSpending.values.length > 0"
-                    :labels="topSpending.labels"
-                    :values="topSpending.values"
-                    :colors="topSpending.colors"
-                    :series-name="t('finance.metrics.costs')"
-                    :height="280"
-                    :selectable="drilledCategoryId === null"
-                    @select="drillIntoBar"
-                />
-                <div
-                    v-if="drilledCategoryId === null && drillTargets.length > 0"
-                    class="mt-3 flex flex-wrap items-center gap-2"
-                >
-                    <span class="text-xs text-[#686868]">{{
-                        t('finance.reports.break_down')
-                    }}</span>
+                <template v-if="topSpending.values.length > 0">
+                    <RankedBarChart
+                        :labels="topSpending.labels"
+                        :values="topSpending.values"
+                        :colors="topSpending.colors"
+                        :percent-of="topSpending.total"
+                        :series-name="t('finance.metrics.costs')"
+                        :height="spendingChartHeight"
+                        :selectable="drilledCategoryId === null"
+                        @select="drillIntoBar"
+                    />
                     <button
-                        v-for="target in drillTargets"
-                        :key="target.categoryId"
+                        v-if="hiddenCategoryCount > 0 || showAllCategories"
                         type="button"
-                        class="cursor-pointer rounded-full bg-[#252525] px-2.5 py-1 text-xs text-[#e5e5e5] ring-1 ring-white/10 transition-colors hover:bg-[#2e2e2e]"
-                        @click="drilledCategoryId = target.categoryId"
+                        class="mt-2 cursor-pointer text-xs text-[#947BFF] transition-colors hover:text-white"
+                        :aria-expanded="showAllCategories"
+                        @click="showAllCategories = !showAllCategories"
                     >
-                        {{ target.label }} ›
+                        {{
+                            showAllCategories
+                                ? t('finance.reports.show_fewer_categories')
+                                : t('finance.reports.show_all_categories', {
+                                      count: allSpending.labels.length,
+                                  })
+                        }}
                     </button>
-                </div>
+                    <div
+                        v-if="
+                            drilledCategoryId === null &&
+                            drillTargets.length > 0
+                        "
+                        class="mt-3 flex flex-wrap items-center gap-2"
+                    >
+                        <span class="text-xs text-[#686868]">{{
+                            t('finance.reports.break_down')
+                        }}</span>
+                        <button
+                            v-for="target in drillTargets"
+                            :key="target.categoryId"
+                            type="button"
+                            class="cursor-pointer rounded-full bg-[#252525] px-2.5 py-1 text-xs text-[#e5e5e5] ring-1 ring-white/10 transition-colors hover:bg-[#2e2e2e]"
+                            @click="drilledCategoryId = target.categoryId"
+                        >
+                            {{ target.label }} ›
+                        </button>
+                    </div>
+                </template>
                 <p v-else class="mt-8 text-center text-sm text-[#989898]">
                     {{ t('finance.dashboard.no_costs') }}
                 </p>
@@ -1041,19 +1061,38 @@ const categoriesById = computed(
         ),
 );
 
+/** Bars shown until the reader asks for the rest. */
+const COLLAPSED_CATEGORY_COUNT = 6;
+
+const showAllCategories = ref(false);
+
 function ranked(totals: Map<string, SpendingTotal>) {
-    const entries = [...totals.values()]
-        .sort((a, b) => b.value - a.value)
-        .slice(0, 6);
+    const entries = [...totals.values()].sort((a, b) => b.value - a.value);
+    const values = entries.map(({ value }) => Math.round(value * 100) / 100);
 
     return {
         labels: entries.map(({ label }) => label),
-        values: entries.map(({ value }) => Math.round(value * 100) / 100),
+        values,
         colors: entries.map(
             (_, index) => chartPalette[index % chartPalette.length],
         ),
         categoryIds: entries.map(({ categoryId }) => categoryId),
         drillable: entries.map(({ fromChildren }) => fromChildren > 0),
+        // Every category's sum, so a bar's share doesn't change on expanding.
+        total: values.reduce((sum, value) => sum + value, 0),
+    };
+}
+
+type RankedSpending = ReturnType<typeof ranked>;
+
+function firstOf(spending: RankedSpending, count: number): RankedSpending {
+    return {
+        labels: spending.labels.slice(0, count),
+        values: spending.values.slice(0, count),
+        colors: spending.colors.slice(0, count),
+        categoryIds: spending.categoryIds.slice(0, count),
+        drillable: spending.drillable.slice(0, count),
+        total: spending.total,
     };
 }
 
@@ -1119,8 +1158,23 @@ const drilledSpending = computed(() => {
     return ranked(totals);
 });
 
-const topSpending = computed(
+const allSpending = computed(
     () => drilledSpending.value ?? rolledUpSpending.value,
+);
+
+const topSpending = computed(() =>
+    showAllCategories.value
+        ? allSpending.value
+        : firstOf(allSpending.value, COLLAPSED_CATEGORY_COUNT),
+);
+
+const hiddenCategoryCount = computed(
+    () => allSpending.value.labels.length - topSpending.value.labels.length,
+);
+
+// Grows with the bar count once expanded so labels never overlap.
+const spendingChartHeight = computed(() =>
+    Math.max(280, topSpending.value.labels.length * 36 + 60),
 );
 
 const drilledCategoryName = computed(() =>
@@ -1132,13 +1186,17 @@ const drilledCategoryName = computed(() =>
 /** Parents whose spending partly came from subcategories, offered as buttons
  *  as well as bar clicks — a chart bar is neither discoverable nor reachable
  *  by keyboard on its own. */
-const drillTargets = computed(() =>
-    rolledUpSpending.value.categoryIds.flatMap((categoryId, index) =>
-        categoryId !== null && rolledUpSpending.value.drillable[index]
-            ? [{ categoryId, label: rolledUpSpending.value.labels[index] }]
+const drillTargets = computed(() => {
+    const spending = showAllCategories.value
+        ? rolledUpSpending.value
+        : firstOf(rolledUpSpending.value, COLLAPSED_CATEGORY_COUNT);
+
+    return spending.categoryIds.flatMap((categoryId, index) =>
+        categoryId !== null && spending.drillable[index]
+            ? [{ categoryId, label: spending.labels[index] }]
             : [],
-    ),
-);
+    );
+});
 
 function drillIntoBar(index: number): void {
     if (drilledCategoryId.value !== null) {
@@ -1153,11 +1211,13 @@ function drillIntoBar(index: number): void {
 }
 
 // A new range or filter can leave the open parent with nothing inside it.
-watch(drillTargets, (targets) => {
+watch(rolledUpSpending, (spending) => {
     if (
         drilledCategoryId.value !== null &&
-        !targets.some(
-            ({ categoryId }) => categoryId === drilledCategoryId.value,
+        !spending.categoryIds.some(
+            (categoryId, index) =>
+                categoryId === drilledCategoryId.value &&
+                spending.drillable[index],
         )
     ) {
         drilledCategoryId.value = null;

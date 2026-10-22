@@ -254,3 +254,70 @@ test('it does not send a reminder when the computed due date lands on an already
         Carbon::setTestNow();
     }
 });
+
+test('it sends a reminder set to an off-grid minute on the first tick after it', function () {
+    Notification::fake();
+
+    try {
+        $user = User::factory()->withModules()->create(['telegram_chat_id' => '12345']);
+
+        $bill = $user->bills()->create([
+            'title' => 'Phone',
+            'amount' => 100,
+            'currency' => 'toman',
+            'recurrence_type' => 'monthly',
+            'due_day_of_month' => 15,
+            'reminder_time' => '09:10',
+            'reminder_timezone' => 'UTC',
+        ]);
+
+        $bill->occurrences()->create(['due_date' => '2026-07-15']);
+
+        Carbon::setTestNow(Carbon::create(2026, 7, 15, 9));
+        app(BillReminderJob::class)->handle(app(BillDueDateCalculator::class));
+        Notification::assertNotSentTo($user, BillDueNotification::class);
+
+        Carbon::setTestNow(Carbon::create(2026, 7, 15, 9, 15));
+        app(BillReminderJob::class)->handle(app(BillDueDateCalculator::class));
+        Notification::assertSentToTimes($user, BillDueNotification::class, 1);
+    } finally {
+        Carbon::setTestNow();
+    }
+});
+
+test('it still sends the due-day reminder once when the tick at the reminder time was missed', function () {
+    Notification::fake();
+
+    try {
+        $user = User::factory()->withModules()->create(['telegram_chat_id' => '12345']);
+
+        // 09:00 in Tehran is 05:30 UTC.
+        $bill = $user->bills()->create([
+            'title' => 'Phone',
+            'amount' => 100,
+            'currency' => 'toman',
+            'recurrence_type' => 'monthly',
+            'due_day_of_month' => 15,
+            'reminder_time' => '09:00',
+            'reminder_timezone' => 'Asia/Tehran',
+        ]);
+
+        $occurrence = $bill->occurrences()->create(['due_date' => '2026-07-15']);
+
+        Carbon::setTestNow(Carbon::create(2026, 7, 15, 5, 15));
+        app(BillReminderJob::class)->handle(app(BillDueDateCalculator::class));
+        Notification::assertNotSentTo($user, BillDueNotification::class);
+
+        // The 05:30 tick never ran; the next one an hour later must catch up.
+        Carbon::setTestNow(Carbon::create(2026, 7, 15, 6, 30));
+        app(BillReminderJob::class)->handle(app(BillDueDateCalculator::class));
+        Notification::assertSentTo($user, BillDueNotification::class, fn ($notification) => $notification->reason === 'due_day'
+            && $notification->occurrence->is($occurrence));
+
+        Carbon::setTestNow(Carbon::create(2026, 7, 15, 6, 45));
+        app(BillReminderJob::class)->handle(app(BillDueDateCalculator::class));
+        Notification::assertSentToTimes($user, BillDueNotification::class, 1);
+    } finally {
+        Carbon::setTestNow();
+    }
+});

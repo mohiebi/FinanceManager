@@ -134,10 +134,11 @@ class BillReminderJob implements ShouldQueue
         try {
             [$rh, $rm] = array_map('intval', explode(':', $time));
             $nowInTz = Carbon::now($tz);
-            // Job runs every 15 min; match the 15-min bucket that contains the reminder minute.
-            $currentBucket = (int) floor($nowInTz->minute / 15) * 15;
 
-            if ($nowInTz->hour !== $rh || $currentBucket !== $rm) {
+            // Fire on the first tick at or after the reminder time, not only in its
+            // exact 15-min bucket, so an off-grid minute or a missed tick still sends.
+            // The *_sent_at stamps below keep it to once per occurrence.
+            if ($nowInTz->lt($nowInTz->copy()->setTime($rh, $rm))) {
                 return;
             }
 

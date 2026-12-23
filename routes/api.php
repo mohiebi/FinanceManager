@@ -5,9 +5,16 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\TransactionController;
+use App\Http\Controllers\TelegramMiniAppController;
 use App\Http\Middleware\TrackUserActivity;
+use App\Http\Middleware\VerifyTelegramLaunch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware(['throttle:60,1', VerifyTelegramLaunch::class])->group(function () {
+    Route::get('telegram/app', [TelegramMiniAppController::class, 'data'])->name('telegram.app.data');
+    Route::post('telegram/app', [TransactionController::class, 'store'])->name('telegram.app.store');
+});
 
 Route::prefix('auth')->name('api.auth.')->group(function () {
     Route::post('email/start', [AuthController::class, 'start'])->middleware('throttle:10,1')->name('email.start');

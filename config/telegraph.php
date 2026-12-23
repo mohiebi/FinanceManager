@@ -15,6 +15,7 @@ return [
     'telegram_api_url' => 'https://api.telegram.org/',
 
     'bot_username' => env('TELEGRAM_BOT_USERNAME'),
+    'mini_app_token' => env('TELEGRAM_BOT_TOKEN'),
 
     /*
      * Sets Telegraph messages default parse mode

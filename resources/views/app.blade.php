@@ -13,6 +13,9 @@
             <meta name="google-site-verification" content="{{ config('services.google.site_verification') }}">
         @endif
 
+        @if (request()->routeIs('telegram.app'))
+            <script src="https://telegram.org/js/telegram-web-app.js"></script>
+        @endif
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {

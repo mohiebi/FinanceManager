@@ -39,6 +39,16 @@ function enableTelegramBotFor(User $user): void
     app(UpdateUserFeature::class)($user, Feature::TelegramBot, true);
 }
 
+test('configured private chats can launch the mini app alongside commands', function () {
+    config(['app.url' => 'https://cashpilot.example', 'telegraph.mini_app_token' => 'test-token']);
+    $user = User::factory()->withModules()->create(['telegram_chat_id' => '555222']);
+    $keyboard = (new ReflectionMethod(TelegramHandler::class, 'mainKeyboard'))
+        ->invoke(keyboardHandlerFor($user))->toArray();
+
+    expect($keyboard[0][0]['text'])->toBe('Add cost')
+        ->and(last($keyboard)[0]['web_app']['url'])->toBe('https://cashpilot.example/telegram/app');
+});
+
 test('telegram main keyboard groups related actions into rows', function () {
     $user = User::factory()->withModules()->create(['telegram_chat_id' => '555222']);
 

@@ -1619,6 +1619,10 @@ class TelegramHandler extends WebhookHandler
         $buttons[] = Button::make(__('telegram.buttons.report_weekly'))->action('report_week')->width(0.5);
         $buttons[] = Button::make(__('telegram.buttons.report_monthly'))->action('report_month')->width(0.5);
 
+        if ($user && filled(config('telegraph.mini_app_token')) && str_starts_with(config('app.url'), 'https://') && (int) $this->chat->chat_id > 0) {
+            $buttons[] = Button::make('Open CashPilot')->webApp(rtrim(config('app.url'), '/').route('telegram.app', [], false))->width(1);
+        }
+
         return Keyboard::make()->buttons($buttons);
     }
 

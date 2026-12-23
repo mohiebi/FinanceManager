@@ -34,6 +34,7 @@ use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\PortfolioExportController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavingsGoalController;
+use App\Http\Controllers\TelegramMiniAppController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransactionExportController;
 use App\Http\Controllers\TransactionImportController;
@@ -86,6 +87,8 @@ Route::post('locale', LocaleController::class)
 Route::post('_diagnostics/client', ClientDiagnosticsController::class)
     ->middleware('throttle:60,1')
     ->name('diagnostics.client');
+
+Route::get('telegram/app', [TelegramMiniAppController::class, 'show'])->name('telegram.app');
 
 Route::middleware('guest')->group(function () {
     Route::get('forgot-password', EmailAuthPageController::class)->name('password.request');

@@ -31,6 +31,7 @@ function messagesFor(props: InitialPageProps): Record<string, any> {
 function layoutFor(name: string): unknown {
     switch (true) {
         case name === 'Landing':
+        case name === 'TelegramMiniApp':
             return null;
         case name.startsWith('auth/'):
             return AuthLayout;

@@ -32,59 +32,23 @@ class ReportController extends Controller
      */
     public function __invoke(Request $request, CurrencyConverter $currencyConverter): Response
     {
-        $selectedRange = $this->resolveRange((string) $request->query('range'));
         $selectedCurrency = CurrencyPreference::resolve($request);
         $vaultArmed = $request->user()->vaultIsArmed();
-        $calendar = FrontendLocalization::normalizeCalendar($request->user()?->calendar);
-        $selectedType = $this->resolveTransactionType((string) $request->query('type'));
-        $selectedCategoryId = $this->resolveCategoryId($request);
-        $search = trim((string) $request->query('search'));
-        $excludeInvestments = $request->boolean('exclude_investments');
-        $investmentCategoryIds = $this->investmentCostCategoryIds($request);
-        [$fromDate, $toDate] = $this->resolveDateRange(
-            $selectedRange,
-            (string) $request->query('from'),
-            (string) $request->query('to'),
-            $calendar,
-        );
+        [
+            'transactions' => $transactions,
+            'selectedRange' => $selectedRange,
+            'selectedType' => $selectedType,
+            'selectedCategoryId' => $selectedCategoryId,
+            'search' => $search,
+            'excludeInvestments' => $excludeInvestments,
+            'investmentCategoryIds' => $investmentCategoryIds,
+            'fromDate' => $fromDate,
+            'toDate' => $toDate,
+            'categories' => $categories,
+            'excludedIds' => $excludedIds,
+        ] = $this->filteredReport($request);
 
-        $categories = Category::query()
-            ->availableFor($request->user())
-            ->orderBy('is_default', 'desc')
-            ->orderBy('name')
-            ->get();
-
-        $query = $request->user()
-            ->transactions()
-            ->with('category:id,parent_id,name,slug,type,for_both_types,color,is_default')
-            ->whereDate('occurred_at', '>=', $fromDate->toDateString())
-            ->whereDate('occurred_at', '<=', $toDate->toDateString())
-            ->when(
-                $selectedType instanceof TransactionType,
-                fn (Builder $query) => $query->where('type', $selectedType),
-            )
-            ->when(
-                $selectedCategoryId !== null,
-                // A parent stands for its whole family: filtering by Food that
-                // hid every Restaurant row would read as missing spending.
-                fn (Builder $query) => $query->whereIn(
-                    'category_id',
-                    Category::familiesFor($request->user(), [$selectedCategoryId])[$selectedCategoryId],
-                ),
-            )
-            // Money moved into assets is not spending. Excluded from the query
-            // rather than subtracted from the total, so the tables, the charts and
-            // the KPI cards cannot disagree about what is in the period.
-            ->when(
-                $excludeInvestments && $investmentCategoryIds !== [],
-                fn (Builder $query) => $query->whereNotIn('category_id', $investmentCategoryIds),
-            )
-            ->latest('occurred_at')
-            ->latest();
-
-        // Searched in PHP: title and description are encrypted at rest, so a SQL
-        // LIKE against them matches nothing.
-        $transactions = TransactionListing::search($query->get(), $search);
+        $request->session()->put('report.excluded.'.$request->user()->getKey(), implode(',', $excludedIds));
 
         $costs = $transactions
             ->where('type', TransactionType::Cost)
@@ -110,6 +74,7 @@ class ReportController extends Controller
                 'search' => $search,
                 'type' => $selectedType?->value ?? 'all',
                 'category' => $selectedCategoryId,
+                'excluded_category_ids' => $excludedIds,
                 'exclude_investments' => $excludeInvestments,
             ],
             // Drives the label on the costs card, and hides the toggle entirely
@@ -359,5 +324,83 @@ class ReportController extends Controller
             'tomanPerUsd' => $prices->priceFor(AssetType::Usd),
             'tomanPerEur' => $prices->priceFor(AssetType::Eur),
         ];
+    }
+
+    public function filteredReport(Request $request): array
+    {
+        $selectedRange = $this->resolveRange((string) $request->query('range'));
+        $calendar = FrontendLocalization::normalizeCalendar($request->user()?->calendar);
+        $selectedType = $this->resolveTransactionType((string) $request->query('type'));
+        $selectedCategoryId = $this->resolveCategoryId($request);
+        $search = trim((string) $request->query('search'));
+        $excludeInvestments = $request->boolean('exclude_investments');
+        $investmentCategoryIds = $this->investmentCostCategoryIds($request);
+        [$fromDate, $toDate] = $this->resolveDateRange(
+            $selectedRange,
+            (string) $request->query('from'),
+            (string) $request->query('to'),
+            $calendar,
+        );
+
+        $categories = Category::query()
+            ->availableFor($request->user())
+            ->orderBy('is_default', 'desc')
+            ->orderBy('name')
+            ->get();
+
+        $saved = $request->session()->get('report.excluded.'.$request->user()->getKey(), '');
+        $excludedIds = collect(explode(',', (string) $request->query('excluded_category_ids', $saved)))
+            ->map(fn (string $id) => (int) $id)
+            ->intersect($categories->modelKeys())
+            ->unique()->values()->all();
+
+        $query = $request->user()
+            ->transactions()
+            ->with('category:id,parent_id,name,slug,type,for_both_types,color,is_default')
+            ->whereDate('occurred_at', '>=', $fromDate->toDateString())
+            ->whereDate('occurred_at', '<=', $toDate->toDateString())
+            ->when(
+                $selectedType instanceof TransactionType,
+                fn (Builder $query) => $query->where('type', $selectedType),
+            )
+            ->when(
+                $selectedCategoryId !== null,
+                // A parent stands for its whole family: filtering by Food that
+                // hid every Restaurant row would read as missing spending.
+                fn (Builder $query) => $query->whereIn(
+                    'category_id',
+                    Category::familiesFor($request->user(), [$selectedCategoryId])[$selectedCategoryId],
+                ),
+            )
+            // Money moved into assets is not spending. Excluded from the query
+            // rather than subtracted from the total, so the tables, the charts and
+            // the KPI cards cannot disagree about what is in the period.
+            ->when(
+                $excludeInvestments && $investmentCategoryIds !== [],
+                fn (Builder $query) => $query->whereNotIn('category_id', $investmentCategoryIds),
+            )
+            ->when($excludedIds !== [], fn (Builder $query) => $query->where(
+                fn (Builder $rows) => $rows->whereNotIn('category_id', $excludedIds)->orWhereNull('category_id'),
+            ))
+            ->latest('occurred_at')
+            ->latest();
+
+        // Searched in PHP: title and description are encrypted at rest, so a SQL
+        // LIKE against them matches nothing.
+        $transactions = TransactionListing::search($query->get(), $search);
+
+        return compact(
+            'transactions',
+            'selectedRange',
+            'selectedType',
+            'selectedCategoryId',
+            'search',
+            'excludeInvestments',
+            'investmentCategoryIds',
+            'fromDate',
+            'toDate',
+            'categories',
+            'excludedIds',
+        );
     }
 }

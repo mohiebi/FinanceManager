@@ -46,6 +46,7 @@ class ReportController extends Controller
             'toDate' => $toDate,
             'categories' => $categories,
             'excludedIds' => $excludedIds,
+            'calendar' => $calendar,
         ] = $this->filteredReport($request);
 
         $request->session()->put('report.excluded.'.$request->user()->getKey(), implode(',', $excludedIds));
@@ -401,6 +402,7 @@ class ReportController extends Controller
             'toDate',
             'categories',
             'excludedIds',
+            'calendar',
         );
     }
 }

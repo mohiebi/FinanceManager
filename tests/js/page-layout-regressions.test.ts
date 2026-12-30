@@ -6,6 +6,14 @@ function source(path: string): string {
     return readFileSync(new URL(path, import.meta.url), 'utf8');
 }
 
+test('report averages have the same top gap as the other report sections', () => {
+    const report = source('../../resources/js/pages/Report.vue');
+    assert.match(
+        report,
+        /<section\s+class="[^"]*mt-\[18px\][^"]*">\s*<div[^>]*>\s*<h2[^>]*>\s*{{ averageLabel }}/,
+    );
+});
+
 const assessment = source('../../resources/js/pages/Advisor/Assessment.vue');
 const appLayout = source('../../resources/js/layouts/app/AppSidebarLayout.vue');
 const appContent = source('../../resources/js/components/AppContent.vue');

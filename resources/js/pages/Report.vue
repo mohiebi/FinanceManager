@@ -288,7 +288,7 @@
             </article>
         </div>
 
-        <section class="mx-[18px] mb-5 rounded-2xl bg-[#1a1a1a] p-5 text-sm text-white ring-1 ring-white/10">
+        <section class="mx-[18px] mt-[18px] rounded-2xl bg-[#1a1a1a] p-5 text-sm text-white ring-1 ring-white/10">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="font-medium">
                     {{ averageLabel }} · {{ periodForAverage.divisor }}

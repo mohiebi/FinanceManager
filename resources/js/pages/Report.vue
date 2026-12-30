@@ -101,6 +101,35 @@
                     </span>
                 </label>
 
+                <details class="border-t border-white/10 pt-3 text-sm text-white">
+                    <summary class="cursor-pointer" :class="{ 'text-[#02cd86]': excluded.length }">
+                        {{ fa ? 'دسته‌بندی‌های گزارش' : 'Included categories' }}
+                        ({{ options.length - excluded.length }}/{{ options.length }})
+                    </summary>
+                    <Input v-model="categoryQuery" class="my-3" :placeholder="t('finance.fields.search')" />
+                    <div class="flex flex-wrap gap-4 text-[#02cd86]">
+                        <button type="button" @click="changeSelection(options.map(c => c.id), true)">
+                            {{ fa ? 'انتخاب همه / بازنشانی' : 'Select all / Reset' }}
+                        </button>
+                        <button type="button" @click="changeSelection(options.map(c => c.id), false)">
+                            {{ fa ? 'لغو انتخاب همه' : 'Deselect all' }}
+                        </button>
+                    </div>
+                    <div class="mt-3 flex gap-4">
+                        <label v-for="group in selectionGroups" :key="group.name" class="flex items-center gap-2">
+                            <Checkbox :checked="group.checked" @update:checked="changeSelection(group.ids, $event === true)" />
+                            {{ group.name }}
+                        </label>
+                    </div>
+                    <div class="mt-4 grid max-h-72 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                        <label v-for="c in visibleOptions" :key="c.id" class="flex items-center gap-2">
+                            <Checkbox :checked="!excluded.includes(c.id)"
+                                @update:checked="changeSelection([c.id], $event === true)" />
+                            {{ c.parent_id ? categoriesById.get(c.parent_id)?.name + ' / ' : '' }}{{ c.name }}
+                        </label>
+                    </div>
+                </details>
+
                 <!-- Custom date range -->
                 <div
                     v-if="selectedRange === 'custom'"
@@ -173,6 +202,10 @@
                             :currency="props.selectedCurrency"
                             mask-variant="placeholder"
                         />
+                        <span class="mt-2 block text-sm font-normal text-white/65">
+                            {{ averageLabel }} ·
+                            <CompactMoney :value="averages.income" :currency="props.selectedCurrency" mask-variant="placeholder" />
+                        </span>
                     </template>
                     <span
                         v-else
@@ -203,6 +236,10 @@
                             :currency="props.selectedCurrency"
                             mask-variant="placeholder"
                         />
+                        <span class="mt-2 block text-sm font-normal text-white/65">
+                            {{ averageLabel }} ·
+                            <CompactMoney :value="averages.cost" :currency="props.selectedCurrency" mask-variant="placeholder" />
+                        </span>
                     </template>
                     <span
                         v-else
@@ -226,6 +263,10 @@
                             :currency="props.selectedCurrency"
                             mask-variant="placeholder"
                         />
+                        <span class="mt-2 block text-sm font-normal text-white/65">
+                            {{ averageLabel }} ·
+                            <CompactMoney :value="averages.balance" :currency="props.selectedCurrency" mask-variant="placeholder" />
+                        </span>
                     </template>
                     <span
                         v-else
@@ -246,6 +287,38 @@
                 </p>
             </article>
         </div>
+
+        <section class="mx-[18px] mb-5 rounded-2xl bg-[#1a1a1a] p-5 text-sm text-white ring-1 ring-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-medium">
+                    {{ averageLabel }} · {{ periodForAverage.divisor }}
+                    {{ periodForAverage.daily ? (fa ? 'روز' : 'days') : (fa ? 'ماه' : 'months') }}
+                </h2>
+                <label class="flex items-center gap-2 text-white/75">
+                    <Checkbox :checked="partial" @update:checked="partial = $event === true" />
+                    {{ fa ? 'احتساب ماه‌های ناقص' : 'Include partial months' }}
+                </label>
+            </div>
+            <p v-if="averages.compare && !periodForAverage.daily" class="mt-2 text-xs text-white/60">
+                {{ fa ? 'درصد تغییر این ماه تا امروز نسبت به میانگین ماه‌های قبل در همین بازه' : 'Change this month to date vs. prior monthly average in this range' }}
+            </p>
+            <div v-if="reportReady" class="mt-4 grid gap-6 md:grid-cols-2">
+                <div v-for="group in averages.groups" :key="group.label">
+                    <h3 class="mb-2 text-[#02cd86]">{{ group.label }}</h3>
+                    <p v-if="!group.rows.length" class="text-white/50">—</p>
+                    <div v-for="row in group.rows" :key="row.id"
+                        class="flex items-center justify-between gap-3 border-t border-white/10 py-2">
+                        <span>{{ categoriesById.get(row.id)?.name ?? t('finance.categories.uncategorized') }}</span>
+                        <span class="flex items-center gap-2">
+                            <CompactMoney :value="row.average" :currency="props.selectedCurrency" mask-variant="placeholder" />
+                            <small v-if="averages.compare && row.change !== null && !masked" dir="ltr" class="text-white/60">
+                                {{ row.change > 0 ? '+' : '' }}{{ row.change }}%
+                            </small>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <!-- The read: a narrative built from this period's real numbers,
              not a restatement of the KPI cards above it. -->
@@ -693,7 +766,7 @@
                 {{ t('finance.reports.export_hint') }}
             </p>
             <a
-                href="/transactions/export"
+                :href="exportUrl"
                 class="cursor-pointer rounded-[10px] bg-[#252525] px-[15px] py-2 text-[13.5px] text-white ring-1 ring-white/[0.14] transition-colors hover:bg-[#2e2e2e]"
             >
                 {{ t('finance.actions.export_transactions') }}
@@ -741,6 +814,7 @@ import {
 } from '@/lib/date';
 import { currencySymbol, formatCurrencyDisplay } from '@/lib/money';
 import type { Rates } from '@/lib/money';
+import { averagePeriod, summarize } from '@/lib/reportAverages';
 import { dashboard, report } from '@/routes';
 import type { Encrypted } from '@/types/vault';
 
@@ -794,6 +868,7 @@ const props = defineProps<{
         search: string;
         type: FilterType;
         category: number | null;
+        excluded_category_ids: number[];
         exclude_investments: boolean;
     };
     /** False when the account has no investment cost category to exclude. */
@@ -841,7 +916,8 @@ defineOptions({
     },
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const fa = computed(() => locale.value.startsWith('fa'));
 const { masked } = useAmountMask();
 const maskClass = computed(() =>
     masked.value
@@ -1285,10 +1361,75 @@ watch(
         toDate.value = filters.to;
         search.value = filters.search;
         selectedCategory.value = filters.category?.toString() ?? 'all';
+        excluded.value = filters.excluded_category_ids;
         excludeInvestments.value = filters.exclude_investments;
     },
     { deep: true },
 );
+
+const excluded = ref(props.filters.excluded_category_ids);
+const categoryQuery = ref('');
+const options = computed(() => [...categoriesById.value.values()]);
+const selectionGroups = computed(() => [
+    { name: t('finance.metrics.income'), rows: props.categories.income },
+    { name: t('finance.metrics.costs'), rows: props.categories.cost },
+].map(({ name, rows }) => ({
+    name, ids: rows.map(c => c.id),
+    checked: rows.every(c => !excluded.value.includes(c.id)),
+})));
+const visibleOptions = computed(() => options.value.filter((c) =>
+    c.name.toLowerCase().includes(categoryQuery.value.trim().toLowerCase()),
+));
+
+function changeSelection(ids: number[], include: boolean) {
+    const next = new Set(excluded.value);
+    for (const id of ids) {
+        if (include) next.delete(id);
+        else next.add(id);
+    }
+    excluded.value = [...next];
+    applyFilters();
+}
+
+const exportUrl = computed(() => {
+    const f = props.filters;
+    return '/transactions/export?' + new URLSearchParams({
+        report: '1', range: 'custom', from: f.from, to: f.to,
+        type: f.type, search: f.search ?? '', category: String(f.category ?? ''),
+        excluded_category_ids: f.excluded_category_ids.join(',') || '0',
+        exclude_investments: f.exclude_investments ? '1' : '0',
+    });
+});
+
+const partial = ref(false);
+const periodForAverage = computed(() => {
+    const { from, to } = props.filters;
+    const calendar = displayCalendar.value;
+    return averagePeriod(from, to,
+        monthBucketsBetween(from, to, calendar, 'en-US').map((b) => b.key),
+        (iso) => monthBucketKeyFromIso(iso, calendar), partial.value);
+});
+const averageLabel = computed(() => periodForAverage.value.daily
+    ? (fa.value ? 'میانگین روزانه' : 'Daily average')
+    : (fa.value ? 'میانگین ماهانه' : 'Monthly average'));
+const today = new Date();
+const todayIso = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 10);
+const averages = computed(() => {
+    const period = periodForAverage.value;
+    const current = period.key(todayIso);
+    const income = summarize(props.analyticsTransactions.incomes, amountOf, period, current);
+    const cost = summarize(props.analyticsTransactions.costs, amountOf, period, current);
+    return {
+        income: income.average, cost: cost.average,
+        balance: income.average - cost.average,
+        compare: props.filters.from <= todayIso && todayIso <= props.filters.to,
+        groups: [
+            { label: t('finance.metrics.costs'), rows: cost.categories },
+            { label: t('finance.metrics.income'), rows: income.categories },
+        ],
+    };
+});
 
 function selectRange(range: ReportRange): void {
     selectedRange.value = range;
@@ -1317,6 +1458,8 @@ function applyFilters(
                     ? null
                     : selectedCategory.value,
             currency: props.selectedCurrency,
+            excluded_category_ids: excluded.value.join(',') || '0',
+            type: props.filters.type,
             exclude_investments: excludeInvestments.value ? 1 : null,
             cost_page: costPage && costPage > 1 ? costPage : null,
             income_page: incomePage && incomePage > 1 ? incomePage : null,

@@ -18,11 +18,13 @@ class TransactionExportController extends Controller
         $user = $request->user();
         $calendar = FrontendLocalization::normalizeCalendar($user->calendar);
 
-        $transactions = $user->transactions()
-            ->with('category:id,name')
-            ->orderBy('occurred_at')
-            ->orderBy('created_at')
-            ->get();
+        $transactions = $request->boolean('report')
+            ? app(ReportController::class)->filteredReport($request)['transactions']->reverse()->values()
+            : $user->transactions()
+                ->with('category:id,name')
+                ->orderBy('occurred_at')
+                ->orderBy('created_at')
+                ->get();
 
         $spreadsheet = new Spreadsheet();
         $spreadsheet->removeSheetByIndex(0);

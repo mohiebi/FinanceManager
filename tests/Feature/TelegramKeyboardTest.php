@@ -59,6 +59,7 @@ test('telegram main keyboard groups related actions into rows', function () {
         ['Portfolio', 'Flight plan'],
         ['Nothing spent today', 'Daily report'],
         ['Weekly report', 'Monthly report'],
+        ['Can I afford it?'],
     ]);
 });
 
@@ -73,6 +74,7 @@ test('telegram main keyboard omits buttons for modules that are switched off', f
         ['Add cost', 'Add income'],
         ['Last 10 transactions', 'Daily report'],
         ['Weekly report', 'Monthly report'],
+        ['Can I afford it?'],
     ]);
 });
 

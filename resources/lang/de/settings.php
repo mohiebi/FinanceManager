@@ -200,6 +200,7 @@ return [
             'add_bill' => 'Eine wiederkehrende oder einmalige Rechnung anlegen',
             'list_bills' => 'Fällige Rechnungen sehen und als bezahlt markieren',
             'portfolio' => 'Deine Bestände und ihr aktueller Wert',
+            'afford' => 'Kaufpreis prüfen, ohne eine Ausgabe zu buchen',
             'budget' => 'Was jede Kategorie diesen Monat noch ausgeben darf',
             'no_spend' => 'Heute als Tag ohne Ausgaben markieren',
             'list' => 'Letzte Transaktionen ansehen',

@@ -7,6 +7,7 @@ use App\Actions\Bills\SaveBill;
 use App\Actions\Budgets\BuildBudgetProgress;
 use App\Actions\Gamification\RecordNoSpendDay;
 use App\Actions\Investments\BuildPortfolioBreakdown;
+use App\Actions\Transactions\BuildPurchasePlan;
 use App\Enums\BillRecurrenceLimitType;
 use App\Enums\BillRecurrenceType;
 use App\Enums\BudgetRuleType;
@@ -20,9 +21,11 @@ use App\Models\InvestmentAsset;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\TelegramReportService;
+use App\Support\CurrencyPreference;
 use App\Support\DateFormatter;
 use App\Support\FrontendLocalization;
 use App\Support\Numerals;
+use App\Support\PurchaseMath;
 use App\Support\StreakCalculator;
 use Carbon\Carbon;
 use DefStudio\Telegraph\Handlers\WebhookHandler;
@@ -364,6 +367,70 @@ class TelegramHandler extends WebhookHandler
             ->message(__('telegram.streak.run', ['message' => $message, 'days' => $streak->currentRun]))
             ->keyboard($this->mainKeyboard())
             ->send();
+    }
+
+    public function afford(string $amount = ''): void
+    {
+        $this->deleteKeyboardIfCallback();
+        $user = $this->resolveUser();
+        if (! $user) {
+            $this->sendNotLinked();
+
+            return;
+        }
+        if ($this->featureLocked($user, Feature::TelegramBot)) {
+            return;
+        }
+
+        $this->clearActiveWizards();
+        $this->checkPurchase($user, trim($amount));
+    }
+
+    private function checkPurchase(User $user, string $input): void
+    {
+        $currency = CurrencyPreference::resolveFor($user);
+        $normalized = strtr(Numerals::toLatin(trim($input)), ['٫' => '.', '٬' => ',', '،' => ',']);
+        if ($this->locale() === 'de' && preg_match('/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/D', $normalized)) {
+            $normalized = str_replace(['.', ','], ['', '.'], $normalized);
+        }
+        $price = Numerals::parse($normalized);
+        if (! preg_match('/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/D', $normalized)
+            || ($currency === Currency::Toman && str_contains($normalized, '.'))
+            || $price === null || $price <= 0 || $price > 999999999999) {
+            $this->chat->storage()->set('afford_user', $user->id);
+            $prompt = $input === '' ? '' : __('purchase.invalid')."\n";
+            $this->chat->message($prompt.__('purchase.prompt', ['currency' => $currency->label()]))
+                ->keyboard($this->cancelToMenuKeyboard())->send();
+
+            return;
+        }
+
+        $this->chat->storage()->forget('afford_user');
+        $result = $user->vaultIsArmed() ? null : PurchaseMath::simulate(
+            app(BuildPurchasePlan::class)->handle($user, $currency), $price,
+        );
+        if ($result === null) {
+            $this->chat->message(__('purchase.unavailable'))->keyboard($this->mainKeyboard())->send();
+
+            return;
+        }
+
+        $lines = [__('purchase.title').' · '.$this->fmtAmount($price, $currency), __('purchase.'.$result['status'])];
+        foreach (['balance', 'bills', 'reserve', 'limit', 'before', 'after', 'gap'] as $key) {
+            if ($key !== 'gap' || $result[$key] > 0) {
+                $lines[] = __('purchase.'.$key).' · '.$this->fmtAmount($result[$key], $currency);
+            }
+        }
+        if ($result['gap'] > 0) {
+            $lines[] = $result['date']
+                ? __('purchase.date').' · '.DateFormatter::format(Carbon::parse($result['date']), $user->calendar)
+                : __('purchase.no_date');
+        }
+        foreach (array_slice($result['delays'], 0, 5) as $delay) {
+            $lines[] = e($delay['title']).' · '.__('purchase.delay').' · '.$delay['days'];
+        }
+        $lines[] = __('purchase.note');
+        $this->chat->message(implode("\n", $lines))->keyboard($this->mainKeyboard())->send();
     }
 
     public function report_today(): void
@@ -712,6 +779,12 @@ class TelegramHandler extends WebhookHandler
         }
 
         if ($this->featureLocked($user, Feature::TelegramBot)) {
+            return;
+        }
+
+        if ((int) $this->chat->storage()->get('afford_user') === $user->id) {
+            $this->checkPurchase($user, $text);
+
             return;
         }
 
@@ -1618,6 +1691,7 @@ class TelegramHandler extends WebhookHandler
         $buttons[] = Button::make(__('telegram.buttons.report_daily'))->action('report_daily')->width(0.5);
         $buttons[] = Button::make(__('telegram.buttons.report_weekly'))->action('report_week')->width(0.5);
         $buttons[] = Button::make(__('telegram.buttons.report_monthly'))->action('report_month')->width(0.5);
+        $buttons[] = Button::make(__('purchase.title'))->action('afford')->width(1);
 
         if ($user && filled(config('telegraph.mini_app_token')) && str_starts_with(config('app.url'), 'https://') && (int) $this->chat->chat_id > 0) {
             $buttons[] = Button::make('Open CashPilot')->webApp(rtrim(config('app.url'), '/').route('telegram.app', [], false))->width(1);
@@ -1698,6 +1772,7 @@ class TelegramHandler extends WebhookHandler
 
     private function clearActiveWizards(): void
     {
+        $this->chat->storage()->forget('afford_user');
         $this->chat->storage()->forget('wizard');
         $this->chat->storage()->forget('inv_wizard');
         $this->chat->storage()->forget('bill_wizard');

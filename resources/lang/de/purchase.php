@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'Kann ich mir das leisten?',
+    'prompt' => 'Sende den Kaufpreis in :currency. Es wird keine Ausgabe erfasst.',
+    'invalid' => 'Gib einen positiven Preis ein. Ganze Toman oder bis zu zwei Nachkommastellen für USD und EUR.',
+    'unavailable' => 'Berechnung nicht verfügbar. Prüfe Verbindung, Tresorzugriff und Kurse.',
+    'retry' => 'Erneut versuchen',
+    'note' => 'Grundlage sind bisherige Einnahmen, erfasste Monatsausgaben und bis Monatsende fällige offene Rechnungen. Für Sparziele zählen aktuelle Kurse und die nötige tägliche Sparrate.',
+    'price' => 'Kaufpreis',
+    'balance' => 'Bisherige Einnahmen minus Monatsausgaben',
+    'bills' => 'Offene Rechnungen',
+    'reserve' => 'Verbleibende Sparrate im Monat',
+    'limit' => 'Kauflimit nach Verpflichtungen',
+    'before' => 'Täglich verfügbar vor dem Kauf',
+    'after' => 'Täglich verfügbar nach dem Kauf',
+    'gap' => 'Fehlbetrag für Verpflichtungen',
+    'date' => 'Frühester Termin bei geplantem Geldeingang',
+    'no_date' => 'Bis Monatsende sind keine ausreichenden Einnahmen eingetragen.',
+    'delay' => 'Verlorene Spartage',
+    'fits' => 'Es bleibt Geld für tägliche Ausgaben.',
+    'tight' => 'Es bleibt nichts für tägliche Ausgaben.',
+    'over' => 'Nach den Rechnungen reicht das Geld nicht aus.',
+    'detail' => 'Ändere den Preis, um die Folgen zu sehen. Es wird nichts gebucht.',
+    'masked' => 'Blende Beträge im Dashboard ein, um die Berechnung zu sehen.',
+];

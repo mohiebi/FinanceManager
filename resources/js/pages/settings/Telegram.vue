@@ -73,6 +73,7 @@ const commands = computed(() => {
             { cmd: '/list_bills', key: 'list_bills', feature: 'bills' },
             { cmd: '/portfolio', key: 'portfolio', feature: 'portfolio' },
             { cmd: '/budget', key: 'budget', feature: 'budgets' },
+            { cmd: '/afford', key: 'afford', feature: null },
             { cmd: '/no_spend', key: 'no_spend', feature: 'gamification' },
             { cmd: '/report_today', key: 'report_today', feature: null },
             { cmd: '/report_daily', key: 'report_daily', feature: null },

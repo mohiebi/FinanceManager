@@ -60,6 +60,17 @@ test('with the vault armed, a page carries ciphertext and no plaintext', functio
         ->and($response->getContent())->toContain('__enc');
 });
 
+test('the purchase planner leaves vaulted amounts sealed', function () {
+    $user = User::factory()->create();
+    $user->transactions()->create([
+        'type' => 'income', 'amount' => 13576.12, 'currency' => 'toman',
+        'title' => 'Private', 'occurred_at' => $user->localToday()->toDateString(),
+    ]);
+    armVault($user);
+    $this->actingAs($user)->getJson(route('purchase-plan', ['currency' => 'toman']))
+        ->assertOk()->assertJsonPath('rows.0.amount.__enc', 1)->assertDontSee('13576.12');
+});
+
 test('arming destroys the server copy and keeps the two wrappings', function () {
     $user = User::factory()->create();
 

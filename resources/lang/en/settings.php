@@ -200,6 +200,7 @@ return [
             'add_bill' => 'Set up a recurring or one-off bill',
             'list_bills' => 'See what is due and mark a bill paid',
             'portfolio' => 'Your holdings and what they are worth now',
+            'afford' => 'Check a purchase without recording it',
             'budget' => 'What each category may still spend this month',
             'no_spend' => 'Mark today as a day you spent nothing',
             'list' => 'View recent transactions',

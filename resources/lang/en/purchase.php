@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'Can I afford it?',
+    'prompt' => 'Send the purchase price in :currency. No expense will be recorded.',
+    'invalid' => 'Enter a positive price. Use whole tomans or up to two decimals for USD and EUR.',
+    'unavailable' => 'Calculation unavailable. Check your connection, vault access and exchange or asset prices.',
+    'retry' => 'Try again',
+    'note' => 'Based on income through today, recorded expenses for the month and unpaid bills due by month-end. Goals use current prices and the daily savings needed to meet each target.',
+    'price' => 'Purchase price',
+    'balance' => 'Income to date less monthly costs',
+    'bills' => 'Unpaid bills',
+    'reserve' => 'Goal savings left this month',
+    'limit' => 'Purchase limit after commitments',
+    'before' => 'Daily spending before',
+    'after' => 'Daily spending after',
+    'gap' => 'Shortfall to cover commitments',
+    'date' => 'Earliest date if scheduled income arrives',
+    'no_date' => 'No recorded income covers the gap by month-end.',
+    'delay' => 'Days of planned saving lost',
+    'fits' => 'This leaves room for daily spending.',
+    'tight' => 'This leaves nothing for daily spending.',
+    'over' => 'You would come up short after bills.',
+    'detail' => 'Change the price to see the impact. No transaction will be recorded.',
+    'masked' => 'Show amounts on the dashboard to see the calculation.',
+];

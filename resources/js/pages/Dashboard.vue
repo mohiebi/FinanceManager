@@ -37,6 +37,10 @@
                         safeToSpendPerDay !== null ? safeToSpendExplanation : ''
                     }}
                 </p>
+                <PurchaseDialog
+                    :currency="selectedCurrency"
+                    :calendar="displayCalendar"
+                />
             </div>
 
             <!-- Needs a decision when overspent this period; the current-period
@@ -524,6 +528,7 @@ import LineChart from '@/components/charts/LineChart.vue';
 import Ciphered from '@/components/Ciphered.vue';
 import CipheredMoney from '@/components/CipheredMoney.vue';
 import CompactMoney from '@/components/CompactMoney.vue';
+import PurchaseDialog from '@/components/transactions/PurchaseDialog.vue';
 import { useAmountMask } from '@/composables/useAmountMask';
 import { useDisplayAmounts } from '@/composables/useDisplayAmounts';
 import { usePageSubtitle } from '@/composables/usePageSubtitle';

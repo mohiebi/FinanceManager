@@ -45,6 +45,7 @@ test('every command on the bot menu is advertised on the settings page', functio
     // (pick_category, confirm_tx, …) are not commands anyone types.
     $onMenu = [
         'add_cost',
+        'afford',
         'add_income',
         'list',
         'add_investment',

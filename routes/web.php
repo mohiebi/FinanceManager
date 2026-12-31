@@ -32,6 +32,7 @@ use App\Http\Controllers\MilesProtectionController;
 use App\Http\Controllers\NoSpendDayController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\PortfolioExportController;
+use App\Http\Controllers\PurchasePlanController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavingsGoalController;
 use App\Http\Controllers\TelegramMiniAppController;
@@ -175,6 +176,7 @@ Route::middleware(['auth', 'verified', EnsureProfileIsComplete::class])->group(f
     });
 
     Route::get('dashboard', [TransactionController::class, 'dashboard'])->name('dashboard');
+    Route::get('purchase-plan', PurchasePlanController::class)->name('purchase-plan');
 
     // The flight log has a page again. It lived on the dashboard until that page
     // was rebuilt to the v3 mock, which left the module switchable but with

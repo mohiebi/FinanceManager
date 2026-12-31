@@ -1,0 +1,117 @@
+{
+  "plan": {
+    "days": 10,
+    "available": true,
+    "rows": [
+      {
+        "kind": "income",
+        "amount": 1400,
+        "future": null
+      },
+      {
+        "kind": "cost",
+        "amount": 200,
+        "future": null
+      },
+      {
+        "kind": "bill",
+        "amount": 200,
+        "future": null
+      },
+      {
+        "kind": "income",
+        "amount": 90,
+        "future": "2026-07-26"
+      },
+      {
+        "kind": "income",
+        "amount": 110,
+        "future": "2026-07-28"
+      }
+    ],
+    "goals": [
+      {
+        "title": "Trip",
+        "target": 6,
+        "holdings": [
+          3,
+          -1
+        ],
+        "price": 100,
+        "days": 20
+      }
+    ]
+  },
+  "cases": [
+    {
+      "price": 300,
+      "expected": {
+        "status": "fits",
+        "balance": 1200,
+        "bills": 200,
+        "reserve": 200,
+        "before": 80,
+        "after": 50,
+        "limit": 800,
+        "gap": 0,
+        "date": null,
+        "delays": []
+      }
+    },
+    {
+      "price": 800,
+      "expected": {
+        "status": "tight",
+        "balance": 1200,
+        "bills": 200,
+        "reserve": 200,
+        "before": 80,
+        "after": 0,
+        "limit": 800,
+        "gap": 0,
+        "date": null,
+        "delays": []
+      }
+    },
+    {
+      "price": 900,
+      "expected": {
+        "status": "tight",
+        "balance": 1200,
+        "bills": 200,
+        "reserve": 200,
+        "before": 80,
+        "after": 0,
+        "limit": 800,
+        "gap": 100,
+        "date": "2026-07-28",
+        "delays": [
+          {
+            "title": "Trip",
+            "days": 5
+          }
+        ]
+      }
+    },
+    {
+      "price": 1200,
+      "expected": {
+        "status": "over",
+        "balance": 1200,
+        "bills": 200,
+        "reserve": 200,
+        "before": 80,
+        "after": 0,
+        "limit": 800,
+        "gap": 400,
+        "date": null,
+        "delays": [
+          {
+            "title": "Trip",
+            "days": 10
+          }
+        ]
+      }
+    }
+  ]
+}

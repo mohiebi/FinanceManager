@@ -320,6 +320,17 @@
             </div>
         </section>
 
+        <MoneyLeaks
+            v-if="!masked && displayAmounts && filters.type !== 'income'"
+            :costs="analyticsTransactions.costs"
+            :amounts="displayAmounts"
+            :currency="selectedCurrency"
+            :calendar="displayCalendar"
+            :from="filters.from"
+            :to="filters.to"
+            @extend="extendLeakWindow"
+        />
+
         <!-- The read: a narrative built from this period's real numbers,
              not a restatement of the KPI cards above it. -->
         <section
@@ -787,6 +798,7 @@ import Ciphered from '@/components/Ciphered.vue';
 import CipheredMoney from '@/components/CipheredMoney.vue';
 import CompactMoney from '@/components/CompactMoney.vue';
 import CategoryChip from '@/components/transactions/CategoryChip.vue';
+import MoneyLeaks from '@/components/transactions/MoneyLeaks.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -1430,6 +1442,13 @@ const averages = computed(() => {
         ],
     };
 });
+
+function extendLeakWindow(from: string): void {
+    selectedRange.value = 'custom';
+    fromDate.value = from;
+    toDate.value = props.filters.to;
+    applyFilters('custom');
+}
 
 function selectRange(range: ReportRange): void {
     selectedRange.value = range;

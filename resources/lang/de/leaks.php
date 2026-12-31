@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'Ausgaben prüfen',
+    'scope' => 'Nur gefilterte Ausgaben werden geprüft. Öffne einen Hinweis für Details. Beträge können sich überschneiden.',
+    'extend' => 'Bericht auf 90 Tage erweitern',
+    'unavailable' => 'Einige Beträge oder Titel fehlen. Prüfe Tresorzugriff und Wechselkurse.',
+    'empty' => 'Keine Auffälligkeiten. Für monatliche Muster sind mindestens drei Zahlungen nötig.',
+    'more' => 'Mehr anzeigen',
+    'open' => 'Ausgaben dieses Tages öffnen',
+    'duplicate' => 'Mögliche Doppelbuchung',
+    'duplicate_reason' => '{count} Einträge am selben Tag mit gleichem Titel, Betrag, gleicher Währung und Kategorie. Oben steht die Summe der zusätzlichen Einträge.',
+    'duplicate_action' => 'Prüfe deine Belege. Wähle eine Zeile für die Ausgaben dieses Tages.',
+    'recurring' => 'Mögliche monatliche Zahlung',
+    'recurring_reason' => 'Drei ähnliche Zahlungen lagen 25–35 Tage auseinander. Oben steht die letzte Zahlung.',
+    'recurring_action' => 'Prüfe vor der Verlängerung, ob du das Abo noch nutzt.',
+    'increase' => 'Wiederkehrende Zahlung gestiegen',
+    'increase_reason' => 'Die letzte Zahlung lag in der Originalwährung {percent} % über dem Durchschnitt der beiden vorigen Monatszahlungen.',
+    'increase_action' => 'Prüfe, ob sich der Tarif geändert hat oder ein Rabatt ausgelaufen ist.',
+    'spike' => 'Ausgaben einer Kategorie gestiegen',
+    'spike_reason' => 'In den letzten {days} Tagen lagen die Ausgaben {percent} % über dem gleich langen Vorzeitraum. Oben steht die Differenz.',
+    'spike_action' => 'Vergleiche die Zeiträume und trenne einmalige Käufe von regelmäßigen Ausgaben.',
+    'small' => 'Viele kleine Käufe',
+    'small_reason' => '{count} kleine Käufe machen zusammen {percent} % der geprüften Ausgaben aus. Jeder Kauf lag bei höchstens 2 %.',
+    'small_action' => 'Prüfe, welche Käufe du reduzieren kannst, und setze ein Wochenlimit für diese Kategorie.',
+];

@@ -13,6 +13,17 @@ test('guests are redirected to the login page from reports', function () {
     $response->assertRedirect(route('login'));
 });
 
+test('the money leak detector has localized explanations and actions for every pattern', function () {
+    foreach (['en', 'de', 'fa'] as $locale) {
+        $messages = require resource_path("lang/{$locale}/leaks.php");
+        foreach (['duplicate', 'recurring', 'increase', 'spike', 'small'] as $pattern) {
+            expect($messages[$pattern])->not->toBeEmpty()
+                ->and($messages[$pattern.'_reason'])->not->toBeEmpty()
+                ->and($messages[$pattern.'_action'])->not->toBeEmpty();
+        }
+    }
+});
+
 test('report defaults to this month transactions', function () {
     Carbon::setTestNow('2026-04-28');
 

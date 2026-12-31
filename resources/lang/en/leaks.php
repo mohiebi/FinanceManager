@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'Money leak detector',
+    'scope' => 'Only filtered expenses are checked. Expand a finding to review the entries. Amounts may overlap.',
+    'extend' => 'Extend report to 90 days',
+    'unavailable' => 'Some amounts or titles are unavailable. Check vault access and exchange rates.',
+    'empty' => 'No patterns flagged in this range. Monthly checks need at least three payments.',
+    'more' => 'Show more',
+    'open' => 'Open expenses for this day',
+    'duplicate' => 'Possible duplicate',
+    'duplicate_reason' => '{count} entries share a day, title, amount, currency and category. The amount above totals the extra entries.',
+    'duplicate_action' => 'Check receipts. Select a row to open expenses for that day.',
+    'recurring' => 'Possible monthly payment',
+    'recurring_reason' => 'Three similar payments were 25–35 days apart. The amount above is the latest charge.',
+    'recurring_action' => 'If this is a subscription, check whether you still use it before renewal.',
+    'increase' => 'Recurring price increase',
+    'increase_reason' => 'The latest charge is {percent}% above the average of the two previous monthly payments in the original currency.',
+    'increase_action' => 'Check your invoice for a rate change or an expired discount.',
+    'spike' => 'Category spending spike',
+    'spike_reason' => 'Spending in the last {days} days rose {percent}% against the preceding equal period. The amount above is the difference.',
+    'spike_action' => 'Compare both periods and separate one-off purchases from regular spending.',
+    'small' => 'Small purchases adding up',
+    'small_reason' => '{count} small purchases account for {percent}% of reviewed spending. Each was at most 2% of the total.',
+    'small_action' => 'Look for purchases you could make less often and set a weekly limit for this category.',
+];
